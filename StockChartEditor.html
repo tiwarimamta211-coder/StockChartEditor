@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChartForge Pro – Stock Market Image Editor</title>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<!-- Google AdSense -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+
+<style>
+:root {
+  --bg-deep:    #050810;
+  --bg-panel:   #0a0f1e;
+  --bg-card:    #0f1729;
+  --bg-hover:   #151f38;
+  --accent-up:  #00e676;   /* bullish green */
+  --accent-dn:  #ff3d3d;   /* bearish red   */
+  --accent-gold:#ffd600;
+  --accent-cyan:#00e5ff;
+  --accent-blue:#2979ff;
+  --border:     #1e2d50;
+  --border-lit: #2979ff44;
+  --txt-pri:    #e8eeff;
+  --txt-sec:    #7a8fb5;
+  --txt-dim:    #3d4f72;
+  --font-hd: 'Orbitron', sans-serif;
+  --font-ui: 'Rajdhani', sans-serif;
+  --font-mono:'Share Tech Mono', monospace;
+  --radius: 6px;
+  --shadow: 0 0 24px #2979ff18;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg-deep);
+  color: var(--txt-pri);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ──────────────── HEADER ──────────────── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 22px;
+  background: linear-gradient(90deg, #07091a 60%, #0d1530);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  gap: 12px;
+}
+.logo {
+  font-family: var(--font-hd);
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--accent-gold);
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+.logo span { color: var(--accent-cyan); }
+.header-ticker {
+  display: flex;
+  gap: 16px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--txt-sec);
+  overflow: hidden;
+  flex: 1;
+  white-space: nowrap;
+}
+.ticker-item { display: flex; gap: 6px; align-items: center; }
+.ticker-item .up   { color: var(--accent-up); }
+.ticker-item .down { color: var(--accent-dn); }
+
+.header-actions { display: flex; gap: 8px; }
+.btn {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 6px 14px;
+  border-radius: var(--radius);
+  border: none;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: filter .18s, transform .12s;
+}
+.btn:hover  { filter: brightness(1.18); transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+.btn-gold   { background: var(--accent-gold); color: #0a0a00; }
+.btn-cyan   { background: var(--accent-cyan); color: #001a1e; }
+.btn-ghost  { background: transparent; color: var(--txt-sec); border: 1px solid var(--border); }
+.btn-danger { background: var(--accent-dn);  color: #fff; }
+.btn-up     { background: var(--accent-up);  color: #001a08; }
+
+/* ──────────────── ADS ──────────────── */
+.ad-banner {
+  background: var(--bg-panel);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--txt-dim);
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
+  overflow: hidden;
+  text-align: center;
+}
+.ad-top { width: 100%; min-height: 72px; margin: 8px 0; }
+.ad-side { width: 100%; min-height: 220px; }
+
+/* ──────────────── LAYOUT ──────────────── */
+.workspace {
+  display: grid;
+  grid-template-columns: 210px 1fr 230px;
+  grid-template-rows: auto 1fr auto;
+  min-height: calc(100vh - 52px);
+  gap: 0;
+}
+.sidebar-left, .sidebar-right {
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+.sidebar-right { border-right: none; border-left: 1px solid var(--border); }
+
+.main-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  gap: 12px;
+  background: #080c18;
+  overflow: auto;
+}
+
+/* ──────────────── PANEL SECTIONS ──────────────── */
+.panel-title {
+  font-family: var(--font-hd);
+  font-size: 0.62rem;
+  letter-spacing: 2px;
+  color: var(--accent-cyan);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+.panel-group { display: flex; flex-direction: column; gap: 6px; }
+
+.tool-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--txt-sec);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+  letter-spacing: 0.3px;
+}
+.tool-btn:hover  { background: var(--bg-hover); color: var(--txt-pri); border-color: var(--accent-cyan); }
+.tool-btn.active { background: #0d2040; color: var(--accent-cyan); border-color: var(--accent-cyan); }
+.tool-btn .icon  { font-size: 1rem; }
+
+.form-row { display: flex; flex-direction: column; gap: 3px; }
+.form-row label { font-size: 0.73rem; color: var(--txt-sec); letter-spacing: 0.4px; }
+.form-control {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--txt-pri);
+  font-family: var(--font-ui);
+  font-size: 0.83rem;
+  padding: 5px 8px;
+  width: 100%;
+  outline: none;
+  transition: border-color .15s;
+}
+.form-control:focus { border-color: var(--accent-cyan); }
+select.form-control option { background: var(--bg-card); }
+
+.color-row {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.clr-swatch {
+  width: 22px; height: 22px;
+  border-radius: 4px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: border-color .13s, transform .13s;
+}
+.clr-swatch:hover, .clr-swatch.active { border-color: #fff; transform: scale(1.15); }
+
+.font-size-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.font-size-row input[type=range] { flex: 1; accent-color: var(--accent-cyan); }
+.font-size-val { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-cyan); min-width: 28px; }
+
+/* ──────────────── CANVAS WRAPPER ──────────────── */
+#canvas-wrap {
+  position: relative;
+  display: inline-block;
+  box-shadow: 0 0 60px #2979ff22, 0 0 0 1px var(--border);
+  border-radius: 2px;
+  cursor: crosshair;
+}
+#mainCanvas { display: block; }
+
+/* Overlay for drag/resize handles drawn in JS */
+#overlayCanvas {
+  position: absolute;
+  top: 0; left: 0;
+  pointer-events: none;
+}
+
+/* ──────────────── TOOLBAR STRIP ──────────────── */
+.toolbar-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 900px;
+}
+.strip-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+  margin: 0 4px;
+}
+
+/* ──────────────── STATUS BAR ──────────────── */
+.status-bar {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 5px 18px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--txt-dim);
+}
+.status-bar span { color: var(--txt-sec); }
+.status-bar .live { color: var(--accent-up); }
+
+/* ──────────────── CHART PREVIEW TEMPLATES ──────────────── */
+.tmpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.tmpl-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color .15s;
+  background: var(--bg-card);
+}
+.tmpl-card:hover { border-color: var(--accent-gold); }
+.tmpl-card canvas { width: 100%; display: block; }
+.tmpl-label {
+  font-size: 0.68rem;
+  text-align: center;
+  padding: 3px;
+  color: var(--txt-sec);
+  font-family: var(--font-mono);
+}
+
+/* ──────────────── LAYER LIST ──────────────── */
+.layer-list { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; }
+.layer-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background .12s;
+}
+.layer-item.selected { border-color: var(--accent-cyan); background: #0d2040; }
+.layer-item .layer-icon { font-size: 0.85rem; }
+.layer-item .layer-name { flex: 1; color: var(--txt-sec); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layer-item .layer-del  { color: var(--txt-dim); cursor: pointer; font-size: 0.9rem; }
+.layer-item .layer-del:hover { color: var(--accent-dn); }
+
+/* ──────────────── MODAL ──────────────── */
+.modal-bg {
+  position: fixed; inset: 0;
+  background: #000a;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 500;
+  backdrop-filter: blur(3px);
+}
+.modal-bg.hidden { display: none; }
+.modal {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-lit);
+  border-radius: 10px;
+  padding: 24px;
+  width: min(480px, 90vw);
+  box-shadow: 0 0 60px #2979ff33;
+}
+.modal h2 { font-family: var(--font-hd); font-size: 0.9rem; color: var(--accent-cyan); margin-bottom: 14px; letter-spacing: 2px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+
+/* ──────────────── SCROLLBAR ──────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg-deep); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ──────────────── RESPONSIVE ──────────────── */
+@media (max-width: 900px) {
+  .workspace { grid-template-columns: 180px 1fr; }
+  .sidebar-right { display: none; }
+}
+@media (max-width: 600px) {
+  .workspace { grid-template-columns: 1fr; }
+  .sidebar-left { display: none; }
+  .header-ticker { display: none; }
+}
+
+/* ──────────────── TOGGLE / CHECKBOX ──────────────── */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--txt-sec); }
+.toggle { position: relative; display: inline-block; width: 34px; height: 18px; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.slider-t {
+  position: absolute; inset: 0;
+  background: var(--bg-card);
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  transition: .2s;
+  cursor: pointer;
+}
+.slider-t::before {
+  content: '';
+  position: absolute;
+  width: 12px; height: 12px;
+  background: var(--txt-dim);
+  border-radius: 50%;
+  left: 2px; top: 2px;
+  transition: .2s;
+}
+input:checked + .slider-t { background: #0d2040; border-color: var(--accent-cyan); }
+input:checked + .slider-t::before { background: var(--accent-cyan); transform: translateX(16px); }
+
+/* ──────────────── EXPORT PREVIEW ──────────────── */
+#exportPreview {
+  max-width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ HEADER ══════════════ -->
+<header>
+  <div class="logo">CHART<span>FORGE</span> PRO</div>
+  <div class="header-ticker" id="tickerBar">
+    <div class="ticker-item">NIFTY <span class="up">▲ 22,540.15 +0.42%</span></div>
+    <div class="ticker-item">SENSEX <span class="up">▲ 74,210.85 +0.38%</span></div>
+    <div class="ticker-item">RELIANCE <span class="down">▼ 2,942.30 −0.22%</span></div>
+    <div class="ticker-item">TCS <span class="up">▲ 3,875.50 +1.10%</span></div>
+    <div class="ticker-item">INFY <span class="down">▼ 1,498.75 −0.55%</span></div>
+    <div class="ticker-item">GOLD <span class="up">▲ 71,420 +0.18%</span></div>
+    <div class="ticker-item">BTC/USD <span class="up">▲ 67,240 +2.35%</span></div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="clearAll()">🗑 Clear</button>
+    <button class="btn btn-cyan" onclick="openExport()">⬇ Export</button>
+  </div>
+</header>
+
+<!-- ══════════════ TOP AD ══════════════ -->
+<div style="padding:0 14px;">
+  <div class="ad-banner ad-top">
+    <!-- Google AdSense Ad Unit -->
+    <ins class="adsbygoogle"
+         style="display:block;width:100%;min-height:72px"
+         data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+         data-ad-slot="1111111111"
+         data-ad-format="horizontal"
+         data-full-width-responsive="true"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+</div>
+
+<!-- ══════════════ MAIN WORKSPACE ══════════════ -->
+<div class="workspace">
+
+  <!-- ── LEFT SIDEBAR ── -->
+  <aside class="sidebar-left">
+
+    <!-- Templates -->
+    <div>
+      <div class="panel-title">📊 TEMPLATES</div>
+      <div class="tmpl-grid" id="templateGrid"></div>
+    </div>
+
+    <!-- Drawing Tools -->
+    <div>
+      <div class="panel-title">🛠 TOOLS</div>
+      <div class="panel-group">
+        <button class="tool-btn active" data-tool="select" onclick="setTool(this,'select')"><span class="icon">↖</span> Select</button>
+        <button class="tool-btn" data-tool="text" onclick="setTool(this,'text')"><span class="icon">T</span> Text Overlay</button>
+        <button class="tool-btn" data-tool="arrow" onclick="setTool(this,'arrow')"><span class="icon">→</span> Arrow</button>
+        <button class="tool-btn" data-tool="rect" onclick="setTool(this,'rect')"><span class="icon">▭</span> Rectangle</button>
+        <button class="tool-btn" data-tool="ellipse" onclick="setTool(this,'ellipse')"><span class="icon">⬭</span> Ellipse</button>
+        <button class="tool-btn" data-tool="line" onclick="setTool(this,'line')"><span class="icon">╱</span> Line</button>
+        <button class="tool-btn" data-tool="fib" onclick="setTool(this,'fib')"><span class="icon">Φ</span> Fibonacci</button>
+        <button class="tool-btn" data-tool="highlight" onclick="setTool(this,'highlight')"><span class="icon">■</span> Highlight Zone</button>
+      </div>
+    </div>
+
+    <!-- Brand Logo -->
+    <div>
+      <div class="panel-title">🏷 BRAND LOGO</div>
+      <div class="panel-group">
+        <button class="tool-btn" onclick="document.getElementById('logoUpload').click()"><span class="icon">⬆</span> Upload Logo</button>
+        <input type="file" id="logoUpload" accept="image/*" style="display:none" onchange="uploadLogo(event)">
+        <div class="form-row">
+          <label>Logo Size</label>
+          <div class="font-size-row">
+            <input type="range" id="logoSize" min="30" max="300" value="100" oninput="updateLogoSize(this.value)">
+            <span class="font-size-val" id="logoSizeVal">100</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Opacity</label>
+          <div class="font-size-row">
+            <input type="range" id="logoOpacity" min="10" max="100" value="90" oninput="updateLogoOpacity(this.value)">
+            <span class="font-size-val" id="logoOpacityVal">90%</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Position</label>
+          <select class="form-control" id="logoPos" onchange="updateLogoPos(this.value)">
+            <option value="top-left">Top Left</option>
+            <option value="top-right">Top Right</option>
+            <option value="bottom-left">Bottom Left</option>
+            <option value="bottom-right" selected>Bottom Right</option>
+            <option value="center">Center</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Background Image -->
+    <div>
+      <div class="panel-title">🖼 BACKGROUND</div>
+      <div class="panel-group">
+        <button class="tool-btn" onclick="document.getElementById('bgUpload').click()"><span class="icon">⬆</span> Upload Image</button>
+        <input type="file" id="bgUpload" accept="image/*" style="display:none" onchange="uploadBG(event)">
+        <button class="tool-btn" onclick="removeBG()"><span class="icon">✕</span> Remove BG</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN CANVAS AREA ── -->
+  <main class="main-area">
+
+    <!-- Toolbar Strip -->
+    <div class="toolbar-strip">
+      <!-- Color -->
+      <span style="font-size:0.72rem;color:var(--txt-dim)">COLOR</span>
+      <div class="color-row" id="colorSwatches"></div>
+      <input type="color" id="customColor" value="#00e5ff" class="form-control" style="width:32px;height:28px;padding:2px;cursor:pointer" title="Custom color" oninput="setColor(this.value)">
+      <div class="strip-sep"></div>
+
+      <!-- Stroke -->
+      <span style="font-size:0.72rem;color:var(--txt-dim)">STROKE</span>
+      <select id="strokeWidth" class="form-control" style="width:60px" onchange="settings.strokeWidth=+this.value;redraw()">
+        <option>1</option><option>2</option><option selected>3</option>
+        <option>4</option><option>6</option><option>8</option>
+      </select>
+      <div class="strip-sep"></div>
+
+      <!-- Font -->
+      <span style="font-size:0.72rem;color:var(--txt-dim)">FONT</span>
+      <select id="fontFamily" class="form-control" style="width:110px" onchange="settings.fontFamily=this.value;redraw()">
+        <option value="Orbitron">Orbitron</option>
+        <option value="Rajdhani" selected>Rajdhani</option>
+        <option value="Share Tech Mono">Mono</option>
+        <option value="Arial">Arial</option>
+        <option value="Georgia">Georgia</option>
+      </select>
+      <div class="font-size-row" style="width:90px">
+        <input type="range" id="fontSize" min="10" max="72" value="20" oninput="settings.fontSize=+this.value; document.getElementById('fontSizeVal').textContent=this.value; redraw()">
+        <span class="font-size-val" id="fontSizeVal">20</span>
+      </div>
+      <div class="strip-sep"></div>
+
+      <!-- Style Toggles -->
+      <label class="toggle" title="Bold"><input type="checkbox" id="boldToggle" onchange="settings.bold=this.checked;redraw()"><span class="slider-t"></span></label>
+      <span style="font-size:0.72rem;color:var(--txt-dim)">B</span>
+      <label class="toggle" title="Italic"><input type="checkbox" id="italicToggle" onchange="settings.italic=this.checked;redraw()"><span class="slider-t"></span></label>
+      <span style="font-size:0.72rem;color:var(--txt-dim);font-style:italic">I</span>
+
+      <div class="strip-sep"></div>
+
+      <!-- Fill toggle -->
+      <label class="toggle" title="Fill shapes"><input type="checkbox" id="fillToggle" onchange="settings.fill=this.checked;redraw()"><span class="slider-t"></span></label>
+      <span style="font-size:0.72rem;color:var(--txt-dim)">FILL</span>
+
+      <div class="strip-sep"></div>
+
+      <!-- Watermark toggle -->
+      <label class="toggle" title="Watermark"><input type="checkbox" id="wmToggle" checked onchange="settings.watermark=this.checked;redraw()"><span class="slider-t"></span></label>
+      <span style="font-size:0.72rem;color:var(--txt-dim)">WATERMARK</span>
+    </div>
+
+    <!-- Canvas -->
+    <div id="canvas-wrap">
+      <canvas id="mainCanvas" width="900" height="540"></canvas>
+      <canvas id="overlayCanvas" width="900" height="540"></canvas>
+    </div>
+
+    <!-- Canvas Size -->
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center">
+      <span style="font-size:0.75rem;color:var(--txt-dim);">CANVAS SIZE:</span>
+      <button class="btn btn-ghost" onclick="resizeCanvas(900,540)">16:9 HD</button>
+      <button class="btn btn-ghost" onclick="resizeCanvas(1200,675)">1200×675</button>
+      <button class="btn btn-ghost" onclick="resizeCanvas(1080,1080)">1:1 Square</button>
+      <button class="btn btn-ghost" onclick="resizeCanvas(1080,1920)">Stories 9:16</button>
+      <button class="btn btn-ghost" onclick="resizeCanvas(1200,628)">Twitter Card</button>
+      <button class="btn btn-ghost" onclick="resizeCanvas(1920,1080)">Full HD</button>
+    </div>
+
+  </main>
+
+  <!-- ── RIGHT SIDEBAR ── -->
+  <aside class="sidebar-right">
+
+    <!-- Ad Side -->
+    <div class="ad-banner ad-side">
+      <ins class="adsbygoogle"
+           style="display:block;width:100%;min-height:200px"
+           data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+           data-ad-slot="2222222222"
+           data-ad-format="rectangle"
+           data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Layers -->
+    <div>
+      <div class="panel-title">📑 LAYERS</div>
+      <div class="layer-list" id="layerList"></div>
+    </div>
+
+    <!-- Selected Object Props -->
+    <div id="objProps">
+      <div class="panel-title">⚙ PROPERTIES</div>
+      <div class="panel-group" id="propsPanel">
+        <div style="font-size:0.75rem;color:var(--txt-dim);text-align:center;padding:10px">Select an object</div>
+      </div>
+    </div>
+
+    <!-- Chart Settings -->
+    <div>
+      <div class="panel-title">📈 CHART SETTINGS</div>
+      <div class="panel-group">
+        <div class="form-row">
+          <label>Symbol</label>
+          <input id="chartSymbol" class="form-control" value="NIFTY 50" oninput="updateChartMeta()">
+        </div>
+        <div class="form-row">
+          <label>Timeframe</label>
+          <select id="chartTF" class="form-control" onchange="updateChartMeta()">
+            <option>1m</option><option>5m</option><option>15m</option>
+            <option>30m</option><option>1h</option><option>4h</option>
+            <option selected>D</option><option>W</option><option>M</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Theme</label>
+          <select id="chartTheme" class="form-control" onchange="changeChartTheme(this.value)">
+            <option value="dark">Dark Cyber</option>
+            <option value="green">Matrix Green</option>
+            <option value="amber">Amber Terminal</option>
+            <option value="blue">Deep Ocean</option>
+            <option value="white">Light / Print</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Grid Lines</label>
+          <div class="toggle-row">
+            <label class="toggle"><input type="checkbox" id="showGrid" checked onchange="settings.showGrid=this.checked;redraw()"><span class="slider-t"></span></label>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Volume Bars</label>
+          <div class="toggle-row">
+            <label class="toggle"><input type="checkbox" id="showVolume" checked onchange="settings.showVolume=this.checked;redraw()"><span class="slider-t"></span></label>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>MA Lines</label>
+          <div class="toggle-row">
+            <label class="toggle"><input type="checkbox" id="showMA" checked onchange="settings.showMA=this.checked;redraw()"><span class="slider-t"></span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Second side ad -->
+    <div class="ad-banner" style="min-height:120px">
+      <ins class="adsbygoogle"
+           style="display:block;width:100%;min-height:120px"
+           data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+           data-ad-slot="3333333333"
+           data-ad-format="rectangle"
+           data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+  </aside>
+
+  <!-- ── STATUS BAR ── -->
+  <footer class="status-bar">
+    <div>Tool: <span id="statusTool">SELECT</span></div>
+    <div>Objects: <span id="statusObjs">0</span></div>
+    <div>Canvas: <span id="statusSize">900 × 540</span></div>
+    <div>Cursor: <span id="statusXY">0, 0</span></div>
+    <div class="live">● LIVE</div>
+    <div style="margin-left:auto;font-size:0.7rem">ChartForge Pro — Stock Market Image Editor</div>
+  </footer>
+
+</div><!-- end .workspace -->
+
+<!-- ══════════════ TEXT MODAL ══════════════ -->
+<div class="modal-bg hidden" id="textModal">
+  <div class="modal">
+    <h2>📝 ADD TEXT OVERLAY</h2>
+    <div class="panel-group">
+      <div class="form-row">
+        <label>Text Content</label>
+        <textarea id="textInput" class="form-control" rows="3" placeholder="Enter your text..."></textarea>
+      </div>
+      <div class="form-row">
+        <label>Background</label>
+        <select id="textBg" class="form-control">
+          <option value="none">None (Transparent)</option>
+          <option value="dark">Dark Panel</option>
+          <option value="gold">Gold Badge</option>
+          <option value="red">Bearish Red</option>
+          <option value="green">Bullish Green</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeTextModal()">Cancel</button>
+      <button class="btn btn-cyan" onclick="addText()">Add Text</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ EXPORT MODAL ══════════════ -->
+<div class="modal-bg hidden" id="exportModal">
+  <div class="modal">
+    <h2>⬇ EXPORT IMAGE</h2>
+    <div class="panel-group">
+      <div class="form-row">
+        <label>Format</label>
+        <select id="exportFormat" class="form-control">
+          <option value="image/png">PNG (Lossless)</option>
+          <option value="image/jpeg">JPEG (Compressed)</option>
+          <option value="image/webp">WebP (Modern)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Scale / Resolution</label>
+        <select id="exportScale" class="form-control">
+          <option value="1">1× – Standard (screen)</option>
+          <option value="2" selected>2× – High-Res (print ready)</option>
+          <option value="3">3× – Ultra HD</option>
+          <option value="4">4× – Max Quality</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>JPEG Quality (if JPEG)</label>
+        <div class="font-size-row">
+          <input type="range" id="jpegQ" min="60" max="100" value="92" oninput="document.getElementById('jpegQVal').textContent=this.value+'%'">
+          <span class="font-size-val" id="jpegQVal">92%</span>
+        </div>
+      </div>
+      <div style="text-align:center;padding:8px 0">
+        <img id="exportPreview" src="" style="max-height:160px;display:none">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeExportModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="generatePreview()">Preview</button>
+      <button class="btn btn-up" onclick="downloadExport()">⬇ Download</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ JAVASCRIPT ══════════════ -->
+<script>
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+const canvas  = document.getElementById('mainCanvas');
+const overlay = document.getElementById('overlayCanvas');
+const ctx     = canvas.getContext('2d');
+const octx    = overlay.getContext('2d');
+
+let currentTool = 'select';
+let objects     = [];        // annotation objects
+let selected    = null;      // selected object index
+let dragging    = false;
+let dragStart   = {x:0,y:0};
+let dragOffset  = {x:0,y:0};
+let drawing     = false;
+let drawStart   = {x:0,y:0};
+let currentDraw = null;
+let bgImage     = null;
+let logoImage   = null;
+let logoMeta    = { size:100, opacity:0.9, pos:'bottom-right' };
+let chartData   = [];
+let chartThemeName = 'dark';
+let chartMeta   = { symbol:'NIFTY 50', tf:'D' };
+
+let settings = {
+  color: '#00e5ff',
+  strokeWidth: 3,
+  fontFamily: 'Rajdhani',
+  fontSize: 20,
+  bold: false,
+  italic: false,
+  fill: false,
+  showGrid: true,
+  showVolume: true,
+  showMA: true,
+  watermark: true
+};
+
+const THEMES = {
+  dark:  { bg:'#050810', grid:'#1a2540', upColor:'#00e676', dnColor:'#ff3d3d', textColor:'#e8eeff', axisColor:'#3d4f72', ma1:'#00e5ff', ma2:'#ffd600' },
+  green: { bg:'#001200', grid:'#003300', upColor:'#39ff14', dnColor:'#ff4500', textColor:'#39ff14', axisColor:'#005500', ma1:'#ffff00', ma2:'#ff9900' },
+  amber: { bg:'#100800', grid:'#2a1800', upColor:'#ffb300', dnColor:'#ff3300', textColor:'#ffb300', axisColor:'#3a2200', ma1:'#ffffff', ma2:'#ff9900' },
+  blue:  { bg:'#010d1e', grid:'#0d2040', upColor:'#00e5ff', dnColor:'#ff3d3d', textColor:'#c0e0ff', axisColor:'#0d2040', ma1:'#7c4dff', ma2:'#ffd600' },
+  white: { bg:'#f8f9fa', grid:'#e0e0e0', upColor:'#2e7d32', dnColor:'#c62828', textColor:'#111', axisColor:'#9e9e9e', ma1:'#1565c0', ma2:'#e65100' }
+};
+
+/* ═══════════════════════════════════════════
+   CANDLESTICK DATA GENERATOR
+═══════════════════════════════════════════ */
+function generateCandleData(n=60, trend='random', basePrice=22000) {
+  const data = [];
+  let price = basePrice;
+  for(let i=0;i<n;i++){
+    const dir = trend==='up'?0.55 : trend==='down'?0.35 : 0.5;
+    const change = (Math.random()-dir)*price*0.018;
+    const open   = price;
+    const close  = price + change;
+    const high   = Math.max(open,close) + Math.random()*price*0.008;
+    const low    = Math.min(open,close) - Math.random()*price*0.008;
+    const volume = 50000 + Math.random()*200000;
+    data.push({ open, high, low, close, volume });
+    price = close;
+  }
+  return data;
+}
+
+/* ═══════════════════════════════════════════
+   DRAW CHART (background layer)
+═══════════════════════════════════════════ */
+function drawChart(data, theme) {
+  const W = canvas.width, H = canvas.height;
+  const T = THEMES[theme];
+  const pad = {top:50,right:80,bottom: settings.showVolume? 120:50, left:70};
+  const cW = W - pad.left - pad.right;
+  const cH = H - pad.top - pad.bottom;
+  const volH = settings.showVolume ? 60 : 0;
+  const chartH = cH - (settings.showVolume ? volH+20 : 0);
+
+  // Background
+  ctx.fillStyle = T.bg;
+  ctx.fillRect(0,0,W,H);
+
+  // BG image
+  if(bgImage){
+    ctx.globalAlpha = 0.3;
+    ctx.drawImage(bgImage,0,0,W,H);
+    ctx.globalAlpha = 1;
+  }
+
+  if(!data||data.length===0) return;
+
+  const prices = data.flatMap(d=>[d.high,d.low]);
+  const minP = Math.min(...prices), maxP = Math.max(...prices);
+  const pRange = maxP - minP;
+  const maxVol = Math.max(...data.map(d=>d.volume));
+
+  const toY = p => pad.top + chartH * (1-(p-minP)/pRange);
+  const barW = Math.max(2, cW/data.length * 0.65);
+  const gap   = cW/data.length;
+
+  // Grid
+  if(settings.showGrid){
+    ctx.strokeStyle = T.grid;
+    ctx.lineWidth = 0.5;
+    const yLines = 8;
+    for(let i=0;i<=yLines;i++){
+      const y = pad.top + chartH * i/yLines;
+      ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(W-pad.right,y); ctx.stroke();
+    }
+    const xLines = Math.min(data.length, 12);
+    for(let i=0;i<=xLines;i++){
+      const x = pad.left + cW*i/xLines;
+      ctx.beginPath(); ctx.moveTo(x,pad.top); ctx.lineTo(x,pad.top+chartH); ctx.stroke();
+    }
+  }
+
+  // Price axis labels
+  ctx.fillStyle = T.textColor;
+  ctx.font = `11px 'Share Tech Mono'`;
+  ctx.textAlign = 'right';
+  for(let i=0;i<=5;i++){
+    const pVal = minP + pRange*(1-i/5);
+    const y = pad.top + chartH*i/5;
+    ctx.fillText(pVal.toFixed(0), pad.left-6, y+4);
+    // right axis
+    ctx.textAlign='left';
+    ctx.fillText(pVal.toFixed(0), W-pad.right+6, y+4);
+    ctx.textAlign='right';
+  }
+
+  // Candlesticks
+  data.forEach((d,i)=>{
+    const x = pad.left + i*gap + gap/2;
+    const isUp = d.close >= d.open;
+    const color = isUp ? T.upColor : T.dnColor;
+    ctx.strokeStyle = color;
+    ctx.fillStyle   = color;
+    ctx.lineWidth   = 1.2;
+
+    // Wick
+    ctx.beginPath();
+    ctx.moveTo(x, toY(d.high));
+    ctx.lineTo(x, toY(d.low));
+    ctx.stroke();
+
+    // Body
+    const bodyTop = toY(Math.max(d.open,d.close));
+    const bodyBot = toY(Math.min(d.open,d.close));
+    const bH = Math.max(1, bodyBot-bodyTop);
+    ctx.fillRect(x-barW/2, bodyTop, barW, bH);
+  });
+
+  // Moving Averages
+  if(settings.showMA){
+    const drawMA = (period, color) => {
+      if(data.length < period) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for(let i=period-1;i<data.length;i++){
+        const avg = data.slice(i-period+1,i+1).reduce((s,d)=>s+d.close,0)/period;
+        const x = pad.left + i*gap + gap/2;
+        const y = toY(avg);
+        i===period-1 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    };
+    drawMA(9, T.ma1);
+    drawMA(21, T.ma2);
+
+    // MA legend
+    ctx.font = '10px Rajdhani';
+    ctx.fillStyle = T.ma1;
+    ctx.fillText('MA9', pad.left+6, pad.top-8);
+    ctx.fillStyle = T.ma2;
+    ctx.fillText('MA21', pad.left+38, pad.top-8);
+  }
+
+  // Volume bars
+  if(settings.showVolume){
+    const vBase = pad.top + chartH + 20;
+    data.forEach((d,i)=>{
+      const x   = pad.left + i*gap + gap/2;
+      const vH  = (d.volume/maxVol)*volH;
+      ctx.fillStyle = (d.close>=d.open ? T.upColor : T.dnColor)+'88';
+      ctx.fillRect(x-barW/2, vBase+volH-vH, barW, vH);
+    });
+    ctx.fillStyle = T.textColor+'99';
+    ctx.font='9px Share Tech Mono';
+    ctx.textAlign='left';
+    ctx.fillText('VOLUME', pad.left, vBase-4);
+    ctx.textAlign='right';
+  }
+
+  // Chart meta header
+  ctx.fillStyle = T.textColor;
+  ctx.font      = "bold 18px Orbitron";
+  ctx.textAlign = 'left';
+  ctx.fillText(chartMeta.symbol, pad.left, 30);
+  ctx.font = "12px Rajdhani";
+  ctx.fillStyle = T.textColor+'99';
+  ctx.fillText(chartMeta.tf, pad.left+10 + ctx.measureText(chartMeta.symbol).width, 30);
+
+  // Latest price
+  const last = data[data.length-1];
+  const isLastUp = last.close >= last.open;
+  ctx.fillStyle = isLastUp ? T.upColor : T.dnColor;
+  ctx.font = "bold 16px Share Tech Mono";
+  ctx.textAlign = 'right';
+  ctx.fillText(last.close.toFixed(2), W-pad.right, 30);
+
+  // Axis label
+  ctx.fillStyle = T.axisColor;
+  ctx.font = '9px Share Tech Mono';
+  ctx.textAlign='center';
+  // Date labels (mock)
+  const step = Math.ceil(data.length/8);
+  data.forEach((d,i)=>{
+    if(i%step===0){
+      const x = pad.left + i*gap + gap/2;
+      const dt = new Date(Date.now() - (data.length-i)*86400000*1.4);
+      ctx.fillText(dt.toLocaleDateString('en-IN',{month:'short',day:'numeric'}), x, pad.top+chartH+14);
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════
+   DRAW ANNOTATIONS
+═══════════════════════════════════════════ */
+function drawObjects(){
+  objects.forEach((obj,idx)=>{
+    ctx.save();
+    const isSelected = idx===selected;
+    if(obj.type==='text'){
+      drawTextObj(obj, isSelected);
+    } else if(obj.type==='arrow'){
+      drawArrow(obj, isSelected);
+    } else if(obj.type==='rect'){
+      drawRect(obj, isSelected);
+    } else if(obj.type==='ellipse'){
+      drawEllipse(obj, isSelected);
+    } else if(obj.type==='line'){
+      drawLine(obj, isSelected);
+    } else if(obj.type==='fib'){
+      drawFib(obj, isSelected);
+    } else if(obj.type==='highlight'){
+      drawHighlight(obj, isSelected);
+    }
+    ctx.restore();
+  });
+}
+
+function drawTextObj(obj, sel){
+  const weight = obj.bold?'bold ':'';
+  const style  = obj.italic?'italic ':'';
+  ctx.font     = `${style}${weight}${obj.fontSize}px '${obj.fontFamily}'`;
+  ctx.textBaseline = 'top';
+
+  const lines   = obj.text.split('\n');
+  const lh      = obj.fontSize * 1.3;
+  const maxW    = Math.max(...lines.map(l=>ctx.measureText(l).width));
+  const totalH  = lines.length * lh;
+
+  // Background badge
+  if(obj.bg && obj.bg!=='none'){
+    const pad = 8;
+    const bgMap = { dark:'#0a0f1ecc', gold:'#ffd600cc', red:'#c62828cc', green:'#2e7d32cc' };
+    ctx.fillStyle = bgMap[obj.bg]||'#0a0f1ecc';
+    roundRect(ctx, obj.x-pad, obj.y-pad, maxW+pad*2, totalH+pad*2, 6);
+    ctx.fill();
+  }
+  ctx.fillStyle = obj.color;
+  lines.forEach((line,i)=>ctx.fillText(line, obj.x, obj.y + i*lh));
+
+  if(sel) drawSelectionBox(obj.x-4, obj.y-4, maxW+8, totalH+8);
+}
+
+function drawArrow(obj, sel){
+  const dx=obj.x2-obj.x1, dy=obj.y2-obj.y1;
+  const angle = Math.atan2(dy,dx);
+  const len   = Math.sqrt(dx*dx+dy*dy);
+  const hw    = Math.min(18, len*0.25);
+
+  ctx.strokeStyle = obj.color;
+  ctx.fillStyle   = obj.color;
+  ctx.lineWidth   = obj.strokeWidth||3;
+  ctx.lineCap     = 'round';
+
+  // Shaft
+  ctx.beginPath();
+  ctx.moveTo(obj.x1,obj.y1);
+  ctx.lineTo(obj.x2-Math.cos(angle)*hw*0.6, obj.y2-Math.sin(angle)*hw*0.6);
+  ctx.stroke();
+
+  // Head
+  ctx.beginPath();
+  ctx.moveTo(obj.x2,obj.y2);
+  ctx.lineTo(obj.x2-hw*Math.cos(angle-Math.PI/6), obj.y2-hw*Math.sin(angle-Math.PI/6));
+  ctx.lineTo(obj.x2-hw*Math.cos(angle+Math.PI/6), obj.y2-hw*Math.sin(angle+Math.PI/6));
+  ctx.closePath();
+  ctx.fill();
+
+  if(obj.label){
+    ctx.font='bold 12px Rajdhani';
+    ctx.fillStyle=obj.color;
+    ctx.textBaseline='bottom';
+    ctx.fillText(obj.label, (obj.x1+obj.x2)/2, (obj.y1+obj.y2)/2-4);
+  }
+
+  if(sel){
+    drawHandle(obj.x1,obj.y1);
+    drawHandle(obj.x2,obj.y2);
+  }
+}
+
+function drawRect(obj, sel){
+  ctx.strokeStyle = obj.color;
+  ctx.lineWidth   = obj.strokeWidth||3;
+  const w=obj.x2-obj.x1, h=obj.y2-obj.y1;
+  if(obj.fill){
+    ctx.fillStyle = obj.color+'44';
+    ctx.fillRect(obj.x1,obj.y1,w,h);
+  }
+  ctx.strokeRect(obj.x1,obj.y1,w,h);
+  if(sel) drawSelectionBox(obj.x1-2,obj.y1-2,w+4,h+4);
+}
+
+function drawEllipse(obj, sel){
+  ctx.strokeStyle = obj.color;
+  ctx.lineWidth   = obj.strokeWidth||3;
+  const cx=(obj.x1+obj.x2)/2, cy=(obj.y1+obj.y2)/2;
+  const rx=Math.abs(obj.x2-obj.x1)/2, ry=Math.abs(obj.y2-obj.y1)/2;
+  ctx.beginPath();
+  ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);
+  if(obj.fill){ ctx.fillStyle=obj.color+'44'; ctx.fill(); }
+  ctx.stroke();
+  if(sel) drawSelectionBox(obj.x1-2,obj.y1-2,(obj.x2-obj.x1)+4,(obj.y2-obj.y1)+4);
+}
+
+function drawLine(obj, sel){
+  ctx.strokeStyle = obj.color;
+  ctx.lineWidth   = obj.strokeWidth||2;
+  ctx.setLineDash(obj.dashed?[8,4]:[]);
+  ctx.beginPath();
+  ctx.moveTo(obj.x1,obj.y1);
+  ctx.lineTo(obj.x2,obj.y2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if(sel){ drawHandle(obj.x1,obj.y1); drawHandle(obj.x2,obj.y2); }
+}
+
+function drawFib(obj, sel){
+  const levs=[0,0.236,0.382,0.5,0.618,0.786,1];
+  const names=['0%','23.6%','38.2%','50%','61.8%','78.6%','100%'];
+  const dy = obj.y2 - obj.y1;
+  ctx.lineWidth = 1;
+  ctx.font='bold 11px Share Tech Mono';
+  levs.forEach((lv,i)=>{
+    const y = obj.y1 + dy*lv;
+    const alpha = lv===0||lv===1 ? 'ff':'99';
+    ctx.strokeStyle = `#ffd600${alpha}`;
+    ctx.setLineDash([5,4]);
+    ctx.beginPath(); ctx.moveTo(obj.x1,y); ctx.lineTo(obj.x2,y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#ffd600';
+    ctx.textAlign='right';
+    ctx.fillText(names[i], obj.x2-4, y-3);
+  });
+  if(sel){ drawHandle(obj.x1,obj.y1); drawHandle(obj.x2,obj.y2); }
+}
+
+function drawHighlight(obj, sel){
+  ctx.fillStyle = obj.color+'33';
+  ctx.strokeStyle = obj.color+'88';
+  ctx.lineWidth = 1;
+  const w=obj.x2-obj.x1, h=obj.y2-obj.y1;
+  ctx.fillRect(obj.x1,obj.y1,w,h);
+  ctx.strokeRect(obj.x1,obj.y1,w,h);
+  if(sel) drawSelectionBox(obj.x1-2,obj.y1-2,w+4,h+4);
+}
+
+function drawSelectionBox(x,y,w,h){
+  ctx.save();
+  ctx.strokeStyle='#fff';
+  ctx.lineWidth=1;
+  ctx.setLineDash([4,3]);
+  ctx.strokeRect(x,y,w,h);
+  ctx.setLineDash([]);
+  // corner handles
+  [[x,y],[x+w,y],[x,y+h],[x+w,y+h]].forEach(([hx,hy])=>drawHandle(hx,hy));
+  ctx.restore();
+}
+
+function drawHandle(x,y){
+  ctx.save();
+  ctx.fillStyle='#fff';
+  ctx.strokeStyle='#2979ff';
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.arc(x,y,5,0,Math.PI*2);
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+
+/* ═══════════════════════════════════════════
+   DRAW LOGO
+═══════════════════════════════════════════ */
+function drawLogo(){
+  if(!logoImage) return;
+  const W=canvas.width, H=canvas.height;
+  const s=logoMeta.size;
+  const ratio = logoImage.width/logoImage.height;
+  const lw=s, lh=s/ratio;
+  const margin=16;
+  let x,y;
+  switch(logoMeta.pos){
+    case 'top-left':     x=margin; y=margin; break;
+    case 'top-right':    x=W-lw-margin; y=margin; break;
+    case 'bottom-left':  x=margin; y=H-lh-margin; break;
+    case 'center':       x=(W-lw)/2; y=(H-lh)/2; break;
+    default:             x=W-lw-margin; y=H-lh-margin;
+  }
+  ctx.globalAlpha=logoMeta.opacity;
+  ctx.drawImage(logoImage,x,y,lw,lh);
+  ctx.globalAlpha=1;
+}
+
+/* ═══════════════════════════════════════════
+   DRAW WATERMARK
+═══════════════════════════════════════════ */
+function drawWatermark(){
+  if(!settings.watermark) return;
+  ctx.save();
+  ctx.font='bold 11px Orbitron';
+  ctx.fillStyle='#ffffff18';
+  ctx.textAlign='right';
+  ctx.textBaseline='bottom';
+  ctx.fillText('ChartForge Pro', canvas.width-10, canvas.height-8);
+  ctx.restore();
+}
+
+/* ═══════════════════════════════════════════
+   MAIN REDRAW
+═══════════════════════════════════════════ */
+function redraw(){
+  drawChart(chartData, chartThemeName);
+  drawObjects();
+  drawLogo();
+  drawWatermark();
+  updateLayerList();
+  document.getElementById('statusObjs').textContent = objects.length;
+}
+
+/* ═══════════════════════════════════════════
+   TEMPLATES
+═══════════════════════════════════════════ */
+const TEMPLATES = [
+  { label:'Bullish Run',  trend:'up',    base:20000 },
+  { label:'Bear Market',  trend:'down',  base:24000 },
+  { label:'Sideways',     trend:'side',  base:22000 },
+  { label:'V Recovery',   trend:'v',     base:18000 },
+];
+
+function buildTmplPreviews(){
+  const grid = document.getElementById('templateGrid');
+  TEMPLATES.forEach((t,i)=>{
+    const wrap = document.createElement('div');
+    wrap.className='tmpl-card';
+    wrap.title=t.label;
+    const c=document.createElement('canvas');
+    c.width=180; c.height=90;
+    wrap.appendChild(c);
+    const lbl=document.createElement('div');
+    lbl.className='tmpl-label';
+    lbl.textContent=t.label;
+    wrap.appendChild(lbl);
+    drawMiniChart(c,t);
+    wrap.onclick=()=>loadTemplate(t);
+    grid.appendChild(wrap);
+  });
+}
+
+function drawMiniChart(c, tmpl){
+  const mc=c.getContext('2d');
+  const W=c.width, H=c.height;
+  const d=generateCandleData(30,tmpl.trend, tmpl.base);
+  const T=THEMES.dark;
+  mc.fillStyle=T.bg; mc.fillRect(0,0,W,H);
+  const prices=d.flatMap(x=>[x.high,x.low]);
+  const minP=Math.min(...prices), maxP=Math.max(...prices), rng=maxP-minP;
+  const pad={t:6,b:6,l:4,r:4};
+  const cW=W-pad.l-pad.r, cH=H-pad.t-pad.b;
+  const bW=Math.max(1.5,cW/d.length*0.6);
+  const gap=cW/d.length;
+  const toY=p=>pad.t+cH*(1-(p-minP)/rng);
+  d.forEach((c,i)=>{
+    const x=pad.l+i*gap+gap/2;
+    mc.strokeStyle=c.close>=c.open?T.upColor:T.dnColor;
+    mc.lineWidth=0.8;
+    mc.beginPath(); mc.moveTo(x,toY(c.high)); mc.lineTo(x,toY(c.low)); mc.stroke();
+    mc.fillStyle=c.close>=c.open?T.upColor:T.dnColor;
+    const by=toY(Math.max(c.open,c.close)), bh=Math.max(1,toY(Math.min(c.open,c.close))-by);
+    mc.fillRect(x-bW/2,by,bW,bh);
+  });
+}
+
+function generateVData(base){
+  const d=[];
+  let p=base;
+  for(let i=0;i<15;i++){
+    const c=p-Math.random()*p*0.015;
+    d.push({open:p,high:Math.max(p,c)+Math.random()*p*0.005,low:Math.min(p,c)-Math.random()*p*0.005,close:c,volume:80000});
+    p=c;
+  }
+  for(let i=0;i<15;i++){
+    const c=p+Math.random()*p*0.02;
+    d.push({open:p,high:Math.max(p,c)+Math.random()*p*0.006,low:Math.min(p,c)-Math.random()*p*0.004,close:c,volume:120000});
+    p=c;
+  }
+  return d;
+}
+
+function loadTemplate(tmpl){
+  objects=[]; selected=null;
+  if(tmpl.trend==='v') chartData=generateVData(tmpl.base);
+  else chartData=generateCandleData(60,tmpl.trend,tmpl.base);
+  chartMeta.symbol = tmpl.trend==='up'?'NIFTY 50':tmpl.trend==='down'?'BANKNIFTY':'RELIANCE';
+  document.getElementById('chartSymbol').value=chartMeta.symbol;
+  redraw();
+}
+
+/* ═══════════════════════════════════════════
+   TOOL MANAGEMENT
+═══════════════════════════════════════════ */
+function setTool(btn, tool){
+  document.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentTool=tool;
+  canvas.style.cursor = tool==='select'?'default':'crosshair';
+  document.getElementById('statusTool').textContent=tool.toUpperCase();
+  if(tool==='text') openTextModal();
+}
+
+function setColor(c){
+  settings.color=c;
+  document.querySelectorAll('.clr-swatch').forEach(s=>s.classList.remove('active'));
+  if(selected!==null && objects[selected]){
+    objects[selected].color=c;
+    redraw();
+  }
+}
+
+/* ═══════════════════════════════════════════
+   COLOR SWATCHES
+═══════════════════════════════════════════ */
+const SWATCHES=['#00e676','#ff3d3d','#ffd600','#00e5ff','#7c4dff','#ff6d00','#ffffff','#f48fb1','#b2ff59','#18ffff'];
+function buildSwatches(){
+  const row=document.getElementById('colorSwatches');
+  SWATCHES.forEach(c=>{
+    const s=document.createElement('div');
+    s.className='clr-swatch'; s.style.background=c; s.title=c;
+    s.onclick=()=>{settings.color=c;document.getElementById('customColor').value=c; setColor(c); s.classList.add('active'); document.querySelectorAll('.clr-swatch').forEach(x=>{ if(x!==s) x.classList.remove('active'); });};
+    row.appendChild(s);
+  });
+}
+
+/* ═══════════════════════════════════════════
+   CANVAS MOUSE EVENTS
+═══════════════════════════════════════════ */
+function getPos(e){
+  const r=canvas.getBoundingClientRect();
+  const scaleX=canvas.width/r.width, scaleY=canvas.height/r.height;
+  const cx = e.touches ? e.touches[0].clientX : e.clientX;
+  const cy = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x:(cx-r.left)*scaleX, y:(cy-r.top)*scaleY };
+}
+
+function hitTest(pos){
+  for(let i=objects.length-1;i>=0;i--){
+    const o=objects[i];
+    if(o.type==='text'){
+      ctx.font=`${o.fontSize}px '${o.fontFamily}'`;
+      const w=o.text.split('\n').reduce((m,l)=>Math.max(m,ctx.measureText(l).width),0);
+      const h=o.fontSize*1.4*o.text.split('\n').length;
+      if(pos.x>=o.x&&pos.x<=o.x+w&&pos.y>=o.y&&pos.y<=o.y+h) return i;
+    } else if(o.type==='arrow'||o.type==='line'){
+      const dx=o.x2-o.x1,dy=o.y2-o.y1;
+      const t=((pos.x-o.x1)*dx+(pos.y-o.y1)*dy)/(dx*dx+dy*dy);
+      const tc=Math.max(0,Math.min(1,t));
+      const dist=Math.hypot(pos.x-(o.x1+tc*dx),pos.y-(o.y1+tc*dy));
+      if(dist<12) return i;
+    } else if(['rect','ellipse','highlight','fib'].includes(o.type)){
+      const minX=Math.min(o.x1,o.x2), maxX=Math.max(o.x1,o.x2);
+      const minY=Math.min(o.y1,o.y2), maxY=Math.max(o.y1,o.y2);
+      if(pos.x>=minX-6&&pos.x<=maxX+6&&pos.y>=minY-6&&pos.y<=maxY+6) return i;
+    }
+  }
+  return -1;
+}
+
+canvas.addEventListener('mousedown',onDown);
+canvas.addEventListener('mousemove',onMove);
+canvas.addEventListener('mouseup',onUp);
+canvas.addEventListener('touchstart',e=>{e.preventDefault();onDown(e);},{passive:false});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();onMove(e);},{passive:false});
+canvas.addEventListener('touchend',e=>{onUp(e);});
+
+function onDown(e){
+  const pos=getPos(e);
+  if(currentTool==='select'){
+    const idx=hitTest(pos);
+    selected=idx>=0?idx:null;
+    if(selected!==null){
+      dragging=true;
+      const o=objects[selected];
+      if(o.type==='text'){
+        dragOffset={x:pos.x-o.x, y:pos.y-o.y};
+      } else {
+        dragOffset={x:pos.x-o.x1,y:pos.y-o.y1};
+      }
+    }
+    updatePropsPanel();
+    redraw();
+    return;
+  }
+  drawing=true;
+  drawStart=pos;
+  currentDraw=null;
+}
+
+function onMove(e){
+  const pos=getPos(e);
+  document.getElementById('statusXY').textContent=`${Math.round(pos.x)}, ${Math.round(pos.y)}`;
+
+  if(dragging && selected!==null){
+    const o=objects[selected];
+    if(o.type==='text'){
+      o.x=pos.x-dragOffset.x; o.y=pos.y-dragOffset.y;
+    } else {
+      const dx=pos.x-dragOffset.x-o.x1;
+      const dy=pos.y-dragOffset.y-o.y1;
+      o.x1+=dx; o.y1+=dy; o.x2+=dx; o.y2+=dy;
+      dragOffset={x:pos.x-o.x1,y:pos.y-o.y1};
+    }
+    redraw(); return;
+  }
+
+  if(!drawing) return;
+  // Live preview
+  redraw();
+  // Draw ghost
+  octx.clearRect(0,0,overlay.width,overlay.height);
+  const p=settings;
+  octx.strokeStyle=p.color; octx.lineWidth=p.strokeWidth||3;
+  const dx=pos.x-drawStart.x, dy=pos.y-drawStart.y;
+
+  if(currentTool==='rect'||currentTool==='highlight'){
+    octx.strokeRect(drawStart.x,drawStart.y,dx,dy);
+    if(p.fill){ octx.fillStyle=p.color+'33'; octx.fillRect(drawStart.x,drawStart.y,dx,dy); }
+  } else if(currentTool==='ellipse'){
+    octx.beginPath(); octx.ellipse(drawStart.x+dx/2,drawStart.y+dy/2,Math.abs(dx)/2,Math.abs(dy)/2,0,0,Math.PI*2);
+    if(p.fill){ octx.fillStyle=p.color+'33'; octx.fill(); }
+    octx.stroke();
+  } else if(currentTool==='arrow'||currentTool==='line'||currentTool==='fib'){
+    octx.beginPath(); octx.moveTo(drawStart.x,drawStart.y); octx.lineTo(pos.x,pos.y); octx.stroke();
+  }
+}
+
+function onUp(e){
+  if(dragging){ dragging=false; redraw(); return; }
+  if(!drawing) return;
+  drawing=false;
+  octx.clearRect(0,0,overlay.width,overlay.height);
+
+  const pos=e.changedTouches?getPos({clientX:e.changedTouches[0].clientX,clientY:e.changedTouches[0].clientY}):getPos(e);
+  const p=settings;
+  const newObj={ color:p.color, strokeWidth:p.strokeWidth, fill:p.fill };
+
+  if(Math.abs(pos.x-drawStart.x)<3 && Math.abs(pos.y-drawStart.y)<3 && currentTool!=='text') return;
+
+  if(currentTool==='arrow'){
+    objects.push({...newObj, type:'arrow', x1:drawStart.x,y1:drawStart.y,x2:pos.x,y2:pos.y});
+  } else if(currentTool==='rect'){
+    objects.push({...newObj, type:'rect', x1:drawStart.x,y1:drawStart.y,x2:pos.x,y2:pos.y});
+  } else if(currentTool==='ellipse'){
+    objects.push({...newObj, type:'ellipse', x1:drawStart.x,y1:drawStart.y,x2:pos.x,y2:pos.y});
+  } else if(currentTool==='line'){
+    objects.push({...newObj, type:'line', x1:drawStart.x,y1:drawStart.y,x2:pos.x,y2:pos.y, dashed:false});
+  } else if(currentTool==='fib'){
+    objects.push({...newObj, type:'fib', x1:drawStart.x,y1:drawStart.y,x2:pos.x,y2:pos.y});
+  } else if(currentTool==='highlight'){
+    objects.push({...newObj, type:'highlight', x1:drawStart.x,y1:drawStart.y,x2:pos.x,y2:pos.y});
+  }
+
+  selected=objects.length-1;
+  redraw();
+}
+
+/* Keyboard delete */
+window.addEventListener('keydown',e=>{
+  if((e.key==='Delete'||e.key==='Backspace') && selected!==null && document.activeElement===document.body){
+    objects.splice(selected,1);
+    selected=null;
+    redraw();
+  }
+});
+
+/* ═══════════════════════════════════════════
+   TEXT MODAL
+═══════════════════════════════════════════ */
+let pendingTextPos={x:100,y:100};
+function openTextModal(){
+  document.getElementById('textModal').classList.remove('hidden');
+  pendingTextPos={ x:canvas.width*0.15, y:canvas.height*0.2 };
+}
+function closeTextModal(){
+  document.getElementById('textModal').classList.add('hidden');
+  currentTool='select';
+  document.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector('[data-tool="select"]').classList.add('active');
+  document.getElementById('statusTool').textContent='SELECT';
+}
+function addText(){
+  const txt=document.getElementById('textInput').value.trim();
+  if(!txt){ closeTextModal();return; }
+  objects.push({
+    type:'text', text:txt, x:pendingTextPos.x, y:pendingTextPos.y,
+    color:settings.color, fontSize:settings.fontSize,
+    fontFamily:settings.fontFamily, bold:settings.bold, italic:settings.italic,
+    bg:document.getElementById('textBg').value
+  });
+  selected=objects.length-1;
+  closeTextModal();
+  redraw();
+}
+
+/* ═══════════════════════════════════════════
+   LOGO UPLOAD
+═══════════════════════════════════════════ */
+function uploadLogo(e){
+  const file=e.target.files[0]; if(!file) return;
+  const img=new Image();
+  img.onload=()=>{ logoImage=img; redraw(); };
+  img.src=URL.createObjectURL(file);
+}
+function updateLogoSize(v){ logoMeta.size=+v; document.getElementById('logoSizeVal').textContent=v; redraw(); }
+function updateLogoOpacity(v){ logoMeta.opacity=v/100; document.getElementById('logoOpacityVal').textContent=v+'%'; redraw(); }
+function updateLogoPos(v){ logoMeta.pos=v; redraw(); }
+
+/* ═══════════════════════════════════════════
+   BACKGROUND UPLOAD
+═══════════════════════════════════════════ */
+function uploadBG(e){
+  const file=e.target.files[0]; if(!file) return;
+  const img=new Image();
+  img.onload=()=>{ bgImage=img; redraw(); };
+  img.src=URL.createObjectURL(file);
+}
+function removeBG(){ bgImage=null; redraw(); }
+
+/* ═══════════════════════════════════════════
+   CHART SETTINGS
+═══════════════════════════════════════════ */
+function updateChartMeta(){
+  chartMeta.symbol=document.getElementById('chartSymbol').value;
+  chartMeta.tf=document.getElementById('chartTF').value;
+  redraw();
+}
+function changeChartTheme(v){ chartThemeName=v; redraw(); }
+
+/* ═══════════════════════════════════════════
+   LAYER LIST
+═══════════════════════════════════════════ */
+const LAYER_ICONS={text:'T',arrow:'→',rect:'▭',ellipse:'⬭',line:'╱',fib:'Φ',highlight:'■'};
+function updateLayerList(){
+  const list=document.getElementById('layerList');
+  list.innerHTML='';
+  [...objects].reverse().forEach((o,ri)=>{
+    const i=objects.length-1-ri;
+    const item=document.createElement('div');
+    item.className='layer-item'+(i===selected?' selected':'');
+    item.innerHTML=`
+      <span class="layer-icon">${LAYER_ICONS[o.type]||'?'}</span>
+      <span class="layer-name">${o.type==='text'?o.text.substring(0,18):o.type}</span>
+      <span class="layer-del" onclick="deleteLayer(${i},event)">✕</span>`;
+    item.onclick=()=>{selected=i;updatePropsPanel();redraw();};
+    list.appendChild(item);
+  });
+}
+function deleteLayer(i,e){ e.stopPropagation(); objects.splice(i,1); if(selected===i) selected=null; redraw(); }
+
+/* ═══════════════════════════════════════════
+   PROPERTIES PANEL
+═══════════════════════════════════════════ */
+function updatePropsPanel(){
+  const panel=document.getElementById('propsPanel');
+  if(selected===null||!objects[selected]){ panel.innerHTML='<div style="font-size:0.75rem;color:var(--txt-dim);text-align:center;padding:10px">Select an object</div>'; return; }
+  const o=objects[selected];
+  let html=`
+    <div class="form-row"><label>Color</label>
+      <input type="color" class="form-control" value="${o.color}" style="height:30px;cursor:pointer" oninput="objects[selected].color=this.value;redraw()">
+    </div>`;
+  if(o.type==='text'){
+    html+=`
+    <div class="form-row"><label>Text</label>
+      <textarea class="form-control" rows="2" oninput="objects[selected].text=this.value;redraw()">${o.text}</textarea>
+    </div>
+    <div class="form-row"><label>Font Size</label>
+      <input type="number" class="form-control" value="${o.fontSize}" min="8" max="120" oninput="objects[selected].fontSize=+this.value;redraw()">
+    </div>`;
+  } else {
+    html+=`
+    <div class="form-row"><label>Stroke Width</label>
+      <input type="number" class="form-control" value="${o.strokeWidth||3}" min="1" max="20" oninput="objects[selected].strokeWidth=+this.value;redraw()">
+    </div>`;
+  }
+  html+=`
+    <div style="display:flex;gap:6px;margin-top:4px">
+      <button class="btn btn-danger" style="flex:1;font-size:0.75rem" onclick="deleteLayer(selected,{stopPropagation:()=>{}});selected=null">🗑 Delete</button>
+      <button class="btn btn-ghost" style="flex:1;font-size:0.75rem" onclick="duplicateSelected()">⧉ Dupe</button>
+    </div>`;
+  panel.innerHTML=html;
+}
+
+function duplicateSelected(){
+  if(selected===null) return;
+  const copy=JSON.parse(JSON.stringify(objects[selected]));
+  copy.x=(copy.x||copy.x1||0)+20; copy.y=(copy.y||copy.y1||0)+20;
+  if(copy.x2!==undefined){ copy.x2+=20; copy.y2+=20; }
+  objects.push(copy);
+  selected=objects.length-1;
+  redraw();
+}
+
+/* ═══════════════════════════════════════════
+   CANVAS RESIZE
+═══════════════════════════════════════════ */
+function resizeCanvas(w,h){
+  canvas.width=w; canvas.height=h;
+  overlay.width=w; overlay.height=h;
+  document.getElementById('statusSize').textContent=`${w} × ${h}`;
+  redraw();
+}
+
+/* ═══════════════════════════════════════════
+   CLEAR
+═══════════════════════════════════════════ */
+function clearAll(){
+  if(!confirm('Clear all annotations? Chart will remain.')) return;
+  objects=[]; selected=null; redraw();
+}
+
+/* ═══════════════════════════════════════════
+   EXPORT
+═══════════════════════════════════════════ */
+function openExport(){ document.getElementById('exportModal').classList.remove('hidden'); }
+function closeExportModal(){ document.getElementById('exportModal').classList.add('hidden'); }
+
+function buildExportCanvas(){
+  const scale=+document.getElementById('exportScale').value;
+  const fmt=document.getElementById('exportFormat').value;
+  const q=+document.getElementById('jpegQ').value/100;
+
+  const ec=document.createElement('canvas');
+  ec.width=canvas.width*scale; ec.height=canvas.height*scale;
+  const ec2=ec.getContext('2d');
+  ec2.scale(scale,scale);
+  ec2.drawImage(canvas,0,0);
+  return { canvas:ec, fmt, q };
+}
+
+function generatePreview(){
+  const {canvas:ec,fmt,q}=buildExportCanvas();
+  const url=ec.toDataURL(fmt,q);
+  const img=document.getElementById('exportPreview');
+  img.src=url; img.style.display='block';
+}
+
+function downloadExport(){
+  const {canvas:ec,fmt,q}=buildExportCanvas();
+  const ext=fmt==='image/png'?'png':fmt==='image/jpeg'?'jpg':'webp';
+  const a=document.createElement('a');
+  a.href=ec.toDataURL(fmt,q);
+  a.download=`chartforge-${chartMeta.symbol.replace(/\s/g,'_')}-${Date.now()}.${ext}`;
+  a.click();
+  closeExportModal();
+}
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+buildSwatches();
+buildTmplPreviews();
+chartData = generateCandleData(60,'random',22000);
+settings.showGrid=true; settings.showVolume=true; settings.showMA=true; settings.watermark=true;
+redraw();
+
+// Ticker scroll animation
+(function tickerAnimate(){
+  const bar=document.getElementById('tickerBar');
+  if(bar && bar.scrollWidth>bar.clientWidth){
+    bar.scrollLeft = (bar.scrollLeft+0.4) % (bar.scrollWidth/2);
+  }
+  requestAnimationFrame(tickerAnimate);
+})();
+
+// Responsive canvas scaling CSS
+const wrap=document.getElementById('canvas-wrap');
+function fitCanvas(){
+  const maxW=wrap.parentElement.clientWidth - 32;
+  const scale=Math.min(1, maxW/canvas.width);
+  canvas.style.width=(canvas.width*scale)+'px';
+  canvas.style.height=(canvas.height*scale)+'px';
+  overlay.style.width=canvas.style.width;
+  overlay.style.height=canvas.style.height;
+}
+window.addEventListener('resize',fitCanvas);
+fitCanvas();
+</script>
+</body>
+</html>
